@@ -1,0 +1,23 @@
+:root{--ink:#2a1a3e;--coral:#ff5a3d;--teal:#00b8a9;--sun:#ffc53d;--peach:#ffe3c2;--leaf:#2f8f46}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Atkinson Hyperlegible',system-ui,sans-serif;color:var(--ink);background:linear-gradient(170deg,#ffd27a,#ffb08a 55%,#8fdcd0);min-height:100dvh}
+h1,h2,h3,.brand,button,.btn{font-family:'Bricolage Grotesque Variable',system-ui,sans-serif}
+h1{font-size:clamp(2rem,6vw,3.6rem);line-height:1.02}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;background:var(--ink);color:var(--peach)}
+a{color:inherit}
+.brand{font-size:1.5rem;font-weight:800;text-decoration:none}.brand b{color:var(--sun)}
+nav{display:flex;gap:18px}nav a{text-decoration:none;font-weight:700}
+.page{max-width:820px;margin:0 auto;padding:24px 16px;display:grid;gap:16px}
+.card{background:var(--peach);border:3px solid var(--ink);border-radius:18px;padding:18px;box-shadow:0 6px 0 var(--ink)}
+.btn,button{font-size:1.05rem;font-weight:700;border:3px solid var(--ink);border-radius:999px;padding:10px 22px;background:var(--sun);color:var(--ink);box-shadow:0 4px 0 var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+button:active,.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:4px solid #fff;outline-offset:2px}
+.coral{background:var(--coral)}.teal{background:var(--teal)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.stage{display:grid;grid-template-rows:auto minmax(320px,56dvh) auto;min-height:calc(100dvh - 62px)}
+.arena{width:100%;height:100%;min-height:320px;overflow:hidden}.arena canvas{display:block}
+.bar{padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;text-align:center}
+.wrong{text-decoration:line-through;text-decoration-color:var(--coral);text-decoration-thickness:3px}
+.tag{display:inline-block;background:var(--ink);color:var(--peach);border-radius:999px;padding:2px 10px;font-size:.85rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
