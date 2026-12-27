@@ -1,87 +1,76 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { toWav } from '../../lib/wav';
+import { useRecorder } from '../../lib/useRecorder';
+import SayIt from '../../components/SayIt';
+import { TOPICS, LANGS } from '../../lib/topics';
 import { addMine, join, joined, deviceId } from '../../lib/store';
 
-const FIRST = 'Hi, I am Pip! What did you do yesterday?';
+const hello = (n) => `Hi, I am Pip! ${TOPICS[n][1]}`;
 const TURNS = 4;
 const KEEP = 'oopsarena.talk';
 const say = (text) => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.92; speechSynthesis.speak(u); } catch {} };
 
 export default function Talk() {
-  const [chat, setChat] = useState([{ pip: true, text: FIRST }]);
-  const [state, setState] = useState('idle');
+  const [chat, setChat] = useState([{ pip: true, text: hello(0) }]);
+  const [topic, setTopic] = useState(0);
+  const [lang, setLang] = useState('English');
+  const [sample, setSample] = useState(false);
+  const [sampling, setSampling] = useState(false);
   const [mistakes, setMistakes] = useState([]);
   const [finished, setFinished] = useState(false);
   const [shared, setShared] = useState('');
   const [code, setCode] = useState('');
   const [typed, setTyped] = useState('');
   const [error, setError] = useState('');
-  const rec = useRef(null);
   const end = useRef(null);
-  const gone = useRef(false);
-  const busy = useRef(false);
   const ready = useRef(false);
 
   useEffect(() => {
-    gone.current = false;
     const c = new URLSearchParams(location.search).get('room')?.toUpperCase();
     if (c && /^[A-Z2-9]{6}$/.test(c)) join(c);
     setCode(joined());
     try {
       const saved = JSON.parse(sessionStorage.getItem(KEEP));
-      if (saved) { setChat(saved.chat); setMistakes(saved.mistakes); setFinished(saved.finished); }
+      if (saved) { setChat(saved.chat); setMistakes(saved.mistakes); setFinished(saved.finished); setTopic(saved.topic || 0); setSample(!!saved.sample); }
     } catch {}
     ready.current = true;
-    return () => {
-      gone.current = true;
-      try { speechSynthesis.cancel(); } catch {}
-      // Leaving the page throws the recording away; nothing is uploaded.
-      const r = rec.current;
-      if (r) { clearTimeout(r.limit); r.onstop = null; r.stream.getTracks().forEach((t) => t.stop()); }
-    };
+    try { setLang(localStorage.getItem('oopsarena.lang') || 'English'); } catch {}
+    return () => { try { speechSynthesis.cancel(); } catch {} };
   }, []);
-  useEffect(() => { if (ready.current && chat.length > 1) try { sessionStorage.setItem(KEEP, JSON.stringify({ chat, mistakes, finished })); } catch {} }, [chat, mistakes, finished]);
+  useEffect(() => { if (ready.current && chat.length > 1) try { sessionStorage.setItem(KEEP, JSON.stringify({ chat, mistakes, finished, topic, sample })); } catch {} }, [chat, mistakes, finished, topic, sample]);
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [chat, finished]);
 
   const turns = chat.filter((m) => !m.pip).length;
 
-  async function start() {
-    if (busy.current) return;
-    busy.current = true;
-    setError(''); setState('starting');
+  const { state, start: record, stop } = useRecorder((wav) => send(wav), setError);
+  const start = () => {
+    setError('');
     // iOS only allows speech that was first started by a tap.
     try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch {}
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (gone.current) { stream.getTracks().forEach((t) => t.stop()); return; }
-      const chunks = [];
-      const r = new MediaRecorder(stream);
-      r.ondataavailable = (e) => chunks.push(e.data);
-      r.onstop = () => { stream.getTracks().forEach((t) => t.stop()); clearTimeout(r.limit); send(new Blob(chunks, { type: r.mimeType })); };
-      r.start();
-      r.limit = setTimeout(() => r.state === 'recording' && r.stop(), 55000);
-      rec.current = r; setState('recording');
-    } catch { setError('Allow the microphone to talk with Pip.'); setState('idle'); busy.current = false; }
+    record();
+  };
+
+  async function send(wav, isSample) {
+    const question = [...chat].reverse().find((m) => m.pip).text;
+    const res = await fetch('/api/talk', { method: 'POST', headers: { 'x-question': encodeURIComponent(question), 'x-lang': encodeURIComponent(lang), 'x-device': deviceId() }, body: wav });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Something went wrong. Try again.');
+    if (!data.transcript) throw new Error('Pip could not hear you. Move closer and try again.');
+    const last = isSample || turns + 1 >= TURNS;
+    const reply = last ? 'Great talking with you! Let us look at your Oops cards.' : data.reply;
+    setChat((c) => [...c, { text: data.transcript }, { pip: true, text: reply }]);
+    setMistakes((m) => [...m, ...data.mistakes]);
+    say(reply);
+    if (isSample) setSample(true);
+    if (last) setFinished(true);
   }
 
-  async function send(blob) {
-    setState('thinking');
-    try {
-      const question = [...chat].reverse().find((m) => m.pip).text;
-      const res = await fetch('/api/talk', { method: 'POST', headers: { 'x-question': encodeURIComponent(question), 'x-device': deviceId() }, body: await toWav(blob) });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Something went wrong. Try again.');
-      if (!data.transcript) throw new Error('Pip could not hear you. Move closer and try again.');
-      const last = turns + 1 >= TURNS;
-      const reply = last ? 'Great talking with you! Let us look at your Oops cards.' : data.reply;
-      setChat((c) => [...c, { text: data.transcript }, { pip: true, text: reply }]);
-      setMistakes((m) => [...m, ...data.mistakes]);
-      say(reply);
-      if (last) setFinished(true);
-    } catch (e) { setError(e.message); }
-    setState('idle'); busy.current = false;
+  // For anyone without a microphone: a recorded practice sentence goes through the same checker.
+  async function trySample() {
+    setError(''); setSampling(true);
+    try { await send(await (await fetch('/sample-answer.wav')).blob(), true); } catch (e) { setError(e.message); }
+    setSampling(false);
   }
 
   async function share() {
@@ -93,7 +82,7 @@ export default function Talk() {
   }
   const again = () => {
     try { sessionStorage.removeItem(KEEP); } catch {}
-    setChat([{ pip: true, text: FIRST }]); setMistakes([]); setFinished(false); setShared(''); setError('');
+    setChat([{ pip: true, text: hello(topic) }]); setMistakes([]); setFinished(false); setShared(''); setError(''); setSample(false);
   };
   const enter = (e) => {
     e.preventDefault();
@@ -108,16 +97,21 @@ export default function Talk() {
       {code
         ? <p className="row"><span className="tag">Class {code}</span><button className="ghost small" onClick={() => { join(''); setCode(''); }}>Leave</button></p>
         : <form className="row" onSubmit={enter}><label>Class code <input value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={6} size={8} autoCapitalize="characters" /></label><button className="ghost small">Join</button></form>}
+      {!finished && turns === 0 && <>
+        <div className="row" role="group" aria-label="Topic">{TOPICS.map(([name], n) => <button key={name} className={n === topic ? 'chip on' : 'chip'} aria-pressed={n === topic} onClick={() => { setTopic(n); setChat([{ pip: true, text: hello(n) }]); }}>{name}</button>)}</div>
+        <label className="row">Explain my mistakes in <select value={lang} onChange={(e) => { setLang(e.target.value); try { localStorage.setItem('oopsarena.lang', e.target.value); } catch {} }}>{LANGS.map((l) => <option key={l}>{l}</option>)}</select></label>
+      </>}
       <div className="chat" aria-live="polite">
         {chat.map((m, i) => <p key={i} className={m.pip ? 'bubble pip' : 'bubble me'}>{m.text}</p>)}
         <div ref={end} />
       </div>
       {!finished && <div className="row">
         {state === 'recording'
-          ? <button className="mic coral live" onClick={() => rec.current.stop()}>Stop, I am done</button>
-          : <button className="mic" disabled={state !== 'idle'} onClick={start}>{state === 'thinking' ? 'Pip is listening…' : state === 'starting' ? 'Opening the mic…' : 'Tap and speak'}</button>}
+          ? <button className="mic coral live" onClick={stop}>Stop, I am done</button>
+          : <button className="mic" disabled={state !== 'idle' || sampling} onClick={start}>{state === 'thinking' || sampling ? 'Pip is listening…' : state === 'starting' ? 'Opening the mic…' : 'Tap and speak'}</button>}
         <button className="ghost" onClick={() => say([...chat].reverse().find((m) => m.pip).text)}>Hear Pip</button>
         <span>{turns} of {TURNS}</span>
+        {turns === 0 && state === 'idle' && !sampling && <button className="ghost" onClick={trySample}>No mic? Try a sample voice</button>}
         {turns > 0 && state === 'idle' && <button className="ghost" onClick={() => setFinished(true)}>Finish now</button>}
       </div>}
       {error && <p role="alert" className="card"><b>{error}</b></p>}
@@ -126,9 +120,10 @@ export default function Talk() {
         {!mistakes.length && <div className="card">No clear mistakes this time. Well done!</div>}
         {mistakes.map((m, i) => (
           <div className="card flip" style={{ animationDelay: `${i * 0.1}s` }} key={i}><span className="tag">{m.type}</span>
-            <p className="wrong">{m.quote}</p><p><b>{m.fix}</b></p><p>{m.why}</p></div>
+            <p className="wrong">{m.quote}</p><p><b>{m.fix}</b></p><p>{m.why}</p><SayIt target={m.fix} /></div>
         ))}
-        {mistakes.length > 0 && (shared
+        {sample && <p className="fine">These cards come from the recorded sample voice, so they stay out of class games.</p>}
+        {!sample && mistakes.length > 0 && (shared
           ? <p><b>{shared}</b> {!code && <Link href="/class">See the class screen</Link>}</p>
           : <><p className="fine">Your teacher and classmates may see these sentences in the game.</p>
               <button className="teal" onClick={share}>{code ? 'Add to my class game (no name)' : 'Try it in the demo class'}</button></>)}

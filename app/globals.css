@@ -44,3 +44,10 @@ input{font:inherit;padding:8px 10px;border:3px solid var(--ink);border-radius:10
 @keyframes pop{from{opacity:0;transform:translateY(12px) scale(.96)}}
 @keyframes pulse{50%{box-shadow:0 0 0 10px #ff5a3d66}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.chip{font-size:.95rem;padding:6px 14px;background:#fff;box-shadow:0 3px 0 var(--ink)}.chip.on{background:var(--sun)}
+select{font:inherit;padding:6px 10px;border:3px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink)}
+.pass{font-weight:800;background:var(--leaf);color:#fff;border-radius:99px;padding:6px 14px;justify-self:start}
+.say{justify-content:center}
+.clock{font:800 1.5rem 'Bricolage Grotesque Variable',sans-serif;min-width:2.2em;border:3px solid var(--ink);border-radius:99px;background:#fff;text-align:center}
+.clock.low{background:var(--coral)}

@@ -2,6 +2,12 @@
 
 Yesterday's mistakes, today's game. Adult English learners talk with Pip, a voice partner. The mistakes they choose to share become a live team game in class.
 
+## Also in this version
+- **Say it right:** the learner (or the winning team, for a bonus point) says the corrected sentence and it is checked by voice.
+- Five conversation topics, and mistake explanations in six languages.
+- **No mic?** A bundled synthetic voice sample runs through the same live checker.
+- A 15-second answer clock in the game.
+
 ## How it works
 1. **Talk:** answer Pip out loud for four short turns. Gemini transcribes each answer and finds grammar and word-choice mistakes.
 2. **Pool:** learners add their Oops cards to the class without a name. The teacher checks every sentence.
@@ -23,3 +29,5 @@ npm test
 ```
 
 Built for Agora Edtech Sprint (HCM). Third-party: Next.js, React, three.js, qrcode, Google Gemini API, Upstash Redis, Bricolage Grotesque and Atkinson Hyperlegible fonts. Written with AI assistance (Claude).
+
+`public/sample-answer.wav` is synthetic speech made with eSpeak NG.

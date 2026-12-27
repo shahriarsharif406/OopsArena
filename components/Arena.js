@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
 // Open-air stone arena at golden hour with two team towers.
-export default function Arena({ scores = [2, 3], goal = 8, smash = 0, winner = -1 }) {
+export default function Arena({ scores = [2, 3], goal = 16, smash = 0, winner = -1 }) {
   const host = useRef(null);
   const live = useRef(scores);
   live.current = scores;
@@ -56,7 +56,7 @@ export default function Arena({ scores = [2, 3], goal = 8, smash = 0, winner = -
     const teams = [0xff5a3d, 0x00b8a9].map((color, i) => {
       const x = i ? 3.6 : -3.6;
       const blocks = Array.from({ length: goal }, (_, n) => {
-        const b = add(new THREE.BoxGeometry(2, 0.55, 2), mat(n % 2 ? color : new THREE.Color(color).offsetHSL(0, 0, 0.1), 0.5), x, 0.35 + n * 0.58, -1);
+        const b = add(new THREE.BoxGeometry(2, 0.37, 2), mat(n % 2 ? color : new THREE.Color(color).offsetHSL(0, 0, 0.1), 0.5), x, 0.25 + n * 0.4, -1);
         b.scale.setScalar(0.001); return b;
       });
       const pole = add(new THREE.CylinderGeometry(0.07, 0.07, 2, 8), mat(0xfff1d0), x, 1, -1);
@@ -98,7 +98,7 @@ export default function Arena({ scores = [2, 3], goal = 8, smash = 0, winner = -
       teams.forEach((tm, i) => {
         const score = Math.min(live.current[i] || 0, goal);
         tm.blocks.forEach((b, n) => b.scale.setScalar(THREE.MathUtils.lerp(b.scale.x, n < score ? 1 : 0.001, calm ? 1 : 0.12)));
-        const top = score * 0.58 + 0.1;
+        const top = score * 0.4 + 0.1;
         tm.pole.position.y = top + 1; tm.flag.position.y = top + 1.6;
         const p = tm.flag.geometry.attributes.position;
         for (let v = 0; v < p.count; v++) {
