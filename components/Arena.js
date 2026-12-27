@@ -3,10 +3,12 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
 // Open-air stone arena at golden hour with two team towers.
-export default function Arena({ scores = [2, 3], goal = 8 }) {
+export default function Arena({ scores = [2, 3], goal = 8, smash = 0, winner = -1 }) {
   const host = useRef(null);
   const live = useRef(scores);
   live.current = scores;
+  const fx = useRef({ smash, winner });
+  fx.current = { smash, winner };
 
   useEffect(() => {
     const el = host.current;
@@ -63,6 +65,26 @@ export default function Arena({ scores = [2, 3], goal = 8 }) {
       return { x, blocks, pole, flag, base: flagGeo.attributes.position.array.slice() };
     });
 
+    // The 'Oops' crystal: it shatters when a mistake gets fixed.
+    const rock = add(new THREE.IcosahedronGeometry(1.25, 0), new THREE.MeshStandardMaterial({ color: 0x8b4dff, emissive: 0x3a1090, roughness: 0.25, metalness: 0.2, flatShading: true }), 0, 2.4, 0.6);
+    add(new THREE.CylinderGeometry(1.1, 1.4, 0.7, 8), mat(0xfff1d0), 0, 0.35, 0.6);
+    const colors = [0xffc53d, 0xff5a3d, 0x00b8a9, 0x8b4dff, 0xffffff];
+    const bit = new THREE.TetrahedronGeometry(0.22);
+    const bits = Array.from({ length: 140 }, (_, n) => {
+      const b = add(bit, new THREE.MeshBasicMaterial({ color: colors[n % colors.length] }));
+      b.visible = false; b.userData = { v: new THREE.Vector3(), life: 0 }; return b;
+    });
+    const burst = (x, y, z, n, power) => {
+      let left = n;
+      for (const b of bits) {
+        if (b.userData.life > 0) continue;
+        b.position.set(x, y, z); b.visible = true; b.userData.life = 1 + Math.random();
+        b.userData.v.set(Math.random() - 0.5, Math.random() * 0.9 + 0.2, Math.random() - 0.5).multiplyScalar(power);
+        if (--left <= 0) break;
+      }
+    };
+    let seenSmash = fx.current.smash, hit = 0, last = 0, firework = 0;
+
     const size = () => {
       const w = el.clientWidth || 1, h = el.clientHeight || 1;
       renderer.setSize(w, h); cam.aspect = w / h; cam.fov = w / h < 1 ? 66 : 46; cam.updateProjectionMatrix();
@@ -85,8 +107,26 @@ export default function Arena({ scores = [2, 3], goal = 8 }) {
         }
         p.needsUpdate = true;
       });
-      const sway = Math.sin(t * 0.25) * 0.22;
-      cam.position.set(Math.sin(sway) * 13.5, 7, Math.cos(sway) * 13.5);
+      const dt = Math.min((ms - last) / 1000 || 0.016, 0.05); last = ms;
+      if (fx.current.smash !== seenSmash) {
+        seenSmash = fx.current.smash;
+        if (seenSmash) { hit = 1; if (!calm) burst(0, 2.4, 0.6, 70, 9); }
+      }
+      hit = Math.max(0, hit - dt * 0.8);
+      rock.rotation.y = t * 0.6; rock.rotation.x = t * 0.23;
+      rock.position.y = 2.4 + Math.sin(t * 1.7) * 0.14;
+      rock.scale.setScalar(hit > 0.45 ? 0.001 : 1 - hit);
+      const win = fx.current.winner;
+      if (win >= 0 && !calm && (firework -= dt) <= 0) { firework = 0.45; burst((win ? 3.6 : -3.6) + Math.random() * 3 - 1.5, 6 + Math.random() * 2, -1, 40, 6); }
+      for (const b of bits) {
+        const u = b.userData;
+        if (u.life <= 0) continue;
+        u.life -= dt; u.v.y -= 9 * dt; b.position.addScaledVector(u.v, dt); b.rotation.x += dt * 7; b.rotation.z += dt * 5;
+        if (u.life <= 0) b.visible = false;
+      }
+      const sway = Math.sin(t * 0.25) * 0.22 + (win >= 0 ? (win ? 0.18 : -0.18) : 0);
+      const dist = 13.5 - (calm ? 0 : hit * 1.6);
+      cam.position.set(Math.sin(sway) * dist, 7, Math.cos(sway) * dist);
       cam.lookAt(0, 2.2, -1.5);
       renderer.render(scene, cam);
       frame = requestAnimationFrame(draw);

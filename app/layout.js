@@ -13,7 +13,7 @@ export default function Layout({ children }) {
       <body>
         <header>
           <Link href="/" className="brand">Oops<b>Arena</b></Link>
-          <nav><Link href="/speak">Speak</Link><Link href="/class">Class</Link><Link href="/play">Play</Link></nav>
+          <nav><Link href="/speak">Speak</Link><Link href="/class">Class</Link><Link href="/play">Play</Link><Link href="/plans">Plans</Link></nav>
         </header>
         <main>{children}</main>
       </body>

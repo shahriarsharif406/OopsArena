@@ -1,11 +1,18 @@
 # OopsArena
 
-Yesterday's mistakes, today's game. Students speak English at home; the class plays a team buzzer game built from the mistakes they share.
+Yesterday's mistakes, today's game. Adult English learners talk with Pip, a voice partner. The mistakes they choose to share become a live team game in class.
+
+## How it works
+1. **Talk:** answer Pip out loud for four short turns. Gemini transcribes each answer and finds grammar and word-choice mistakes.
+2. **Pool:** learners add their Oops cards to the class without a name. The teacher checks every sentence.
+3. **Play:** two teams buzz, fix the sentence and smash the Oops in a 3D arena.
 
 ## Status
-- Working: recording and mistake check (needs a Gemini key), class screen, team game, sample data.
-- Not yet: Agora Conversational AI voice partner, shared class database (data stays in one browser).
-- Not yet tested: whether the model keeps learners' mistakes in the transcript.
+- Built: voice partner (turn by turn), class codes with QR, teacher review, team game, demo class with invented samples.
+- Live classes across phones need Upstash Redis (`KV_REST_API_URL`, `KV_REST_API_TOKEN`). Without it a serverless host runs the demo class only.
+- Not built: Agora real-time voice, payments, the school progress view.
+- Not yet tested with real learners: whether the model keeps their mistakes in the transcript.
+- For learners aged 18 and over. On Gemini's free tier, Google may use submitted data to improve its products.
 
 ## Run
 ```
@@ -15,4 +22,4 @@ npm run dev
 npm test
 ```
 
-Built for Agora Edtech Sprint (HCM). Third-party: Next.js, React, three.js, Google Gemini API, Bricolage Grotesque and Atkinson Hyperlegible fonts. Written with AI assistance (Claude).
+Built for Agora Edtech Sprint (HCM). Third-party: Next.js, React, three.js, qrcode, Google Gemini API, Upstash Redis, Bricolage Grotesque and Atkinson Hyperlegible fonts. Written with AI assistance (Claude).
